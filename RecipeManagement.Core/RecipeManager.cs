@@ -9,6 +9,7 @@ public sealed class RecipeManager : IRecipeManager
     private readonly List<string> shoppingList = new();
     private readonly LinkedList<int> cookingPlan = new();
     private readonly Stack<int> removedRecipes = new();
+    private readonly Queue<string> instructions = new();
 
     public RecipeManager(IEnumerable<Recipe> recipes)
     {
@@ -25,7 +26,7 @@ public sealed class RecipeManager : IRecipeManager
     public int RecipeCount => recipes.Count;
     public int ShoppingItemCount => shoppingList.Count;
     public int CookingPlanCount => cookingPlan.Count;
-    public int PendingInstructionCount => 0;
+    public int PendingInstructionCount => instructions.Count;
     public int RemovedRecipeCount => removedRecipes.Count;
 
     public bool AddRecipe(Recipe recipe)
@@ -106,14 +107,26 @@ public sealed class RecipeManager : IRecipeManager
     public IReadOnlyList<int> GetCookingPlan() =>
         new List<int>(cookingPlan);
 
-    public bool StartCooking(int recipeId) =>
-        throw new NotImplementedException("Part A: implement StartCooking.");
+    public bool StartCooking(int recipeId)
+    {
+        Recipe? recipe = FindRecipe(recipeId);
+        if (recipe is null || recipe.Instructions.Count == 0)
+        {
+            return false;
+        }
+        instructions.Clear();
+        foreach (string instruction in recipe.Instructions)
+        {
+            instructions.Enqueue(instruction);
+        }
+        return true;
+    }
 
     public string? PeekNextInstruction() =>
-        throw new NotImplementedException("Part A: implement PeekNextInstruction.");
+        instructions.Count == 0 ? null : instructions.Peek();
 
     public string? CompleteNextInstruction() =>
-        throw new NotImplementedException("Part A: implement CompleteNextInstruction.");
+        instructions.Count == 0 ? null : instructions.Dequeue();
 
     public IReadOnlyList<Recipe> SearchByTitle(string searchText) =>
         throw new NotImplementedException("Part B: implement SearchByTitle.");

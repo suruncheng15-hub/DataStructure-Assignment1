@@ -73,6 +73,21 @@ public sealed class PartATests
     }
 
     [Fact]
+    public void MissingRecipeOperationsLeaveStateUnchanged()
+    {
+        var manager = CreateManager();
+        Assert.Null(manager.FindRecipe(99));
+        Assert.False(manager.RemoveRecipe(99));
+        Assert.Equal(0, manager.AddIngredientsToShoppingList(99));
+        Assert.False(manager.AddRecipeToCookingPlan(99));
+        Assert.False(manager.StartCooking(99));
+        Assert.Equal(3, manager.RecipeCount);
+        Assert.Equal(0, manager.ShoppingItemCount);
+        Assert.Equal(0, manager.CookingPlanCount);
+        Assert.Equal(0, manager.PendingInstructionCount);
+    }
+
+    [Fact]
     public void ShoppingListPreservesStringsOrderAndDuplicates()
     {
         var manager = CreateManager();
@@ -203,5 +218,82 @@ public sealed class PartATests
         Assert.False(manager.RestoreLastRemovedRecipe());
         Assert.Equal(0, manager.RemovedRecipeCount);
         Assert.Equal(deleteRecipe ? 0 : 1, manager.CookingPlanCount);
+    }
+
+    [Fact]
+    public void EmptyHistoryAndQueueAreSafe()
+    {
+        var manager = CreateManager();
+        Assert.Null(manager.PeekLastRemovedRecipe());
+        Assert.False(manager.RestoreLastRemovedRecipe());
+        Assert.Null(manager.PeekNextInstruction());
+        Assert.Null(manager.CompleteNextInstruction());
+        Assert.Equal(0, manager.RemovedRecipeCount);
+        Assert.Equal(0, manager.PendingInstructionCount);
+    }
+
+    [Fact]
+    public void QueuePeeksWithoutRemovingAndCompletesOneStepAtATime()
+    {
+        var manager = CreateManager();
+        Assert.True(manager.StartCooking(1));
+        Assert.Equal("Chop tomatoes", manager.PeekNextInstruction());
+        Assert.Equal("Chop tomatoes", manager.PeekNextInstruction());
+        Assert.Equal(3, manager.PendingInstructionCount);
+        Assert.Equal("Chop tomatoes", manager.CompleteNextInstruction());
+        Assert.Equal(2, manager.PendingInstructionCount);
+        Assert.Equal("Simmer", manager.CompleteNextInstruction());
+        Assert.Equal(1, manager.PendingInstructionCount);
+        Assert.Equal("Serve", manager.CompleteNextInstruction());
+        Assert.Equal(0, manager.PendingInstructionCount);
+        Assert.Null(manager.CompleteNextInstruction());
+        Assert.Null(manager.PeekNextInstruction());
+        Assert.Equal(3, manager.FindRecipe(1)!.Instructions.Count);
+    }
+
+    [Fact]
+    public void StartingAnotherRecipeReplacesPendingInstructions()
+    {
+        var manager = CreateManager();
+        manager.AddRecipe(new Recipe { Id = 4, Title = "Toast", Instructions = new() { "Toast bread" } });
+        manager.StartCooking(1);
+        manager.CompleteNextInstruction();
+        Assert.True(manager.StartCooking(4));
+        Assert.Equal(1, manager.PendingInstructionCount);
+        Assert.Equal("Toast bread", manager.CompleteNextInstruction());
+        Assert.Null(manager.CompleteNextInstruction());
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(99)]
+    public void InvalidCookingSessionPreservesCurrentQueue(int id)
+    {
+        var manager = CreateManager();
+        manager.StartCooking(1);
+        manager.CompleteNextInstruction();
+        Assert.False(manager.StartCooking(id));
+        Assert.Equal(2, manager.PendingInstructionCount);
+        Assert.Equal("Simmer", manager.PeekNextInstruction());
+    }
+
+    [Fact]
+    public void RecipeCanMoveThroughShoppingPlanningAndCooking()
+    {
+        IRecipeManager manager = new RecipeManager(Array.Empty<Recipe>());
+        Assert.True(manager.AddRecipe(Soup()));
+        Assert.Equal(2, manager.AddIngredientsToShoppingList(1));
+        Assert.True(manager.AddRecipeToCookingPlan(1));
+        Assert.False(manager.RemoveRecipe(1));
+        Assert.True(manager.RemoveRecipeFromCookingPlan(1));
+        Assert.True(manager.RestoreLastRemovedRecipe());
+        Assert.True(manager.StartCooking(manager.GetCookingPlan()[0]));
+        Assert.Equal("Chop tomatoes", manager.CompleteNextInstruction());
+        Assert.Equal("Simmer", manager.CompleteNextInstruction());
+        Assert.Equal("Serve", manager.CompleteNextInstruction());
+        Assert.Null(manager.CompleteNextInstruction());
+        Assert.Equal(2, manager.ShoppingItemCount);
+        Assert.Equal(new[] { 1 }, manager.GetCookingPlan());
+        Assert.Equal(0, manager.RemovedRecipeCount);
     }
 }

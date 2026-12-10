@@ -33,4 +33,4 @@ dotnet test
 dotnet run --project RecipeManagement.Application -- data/recipes.json
 ```
 
-Menu options 1–11 support the recipe catalogue, shopping list, cooking plan and removal history. Cooking-session operations are still starter stubs.
+Menu options 1–14 support Part A, including starting a cooking session and viewing or completing its steps in order.
