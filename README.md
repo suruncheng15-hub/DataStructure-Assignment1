@@ -1,6 +1,6 @@
 # Recipe Management System — Student Starter
 
-Starter repository for Parts A and B. Implement `RecipeManager` in Core; the Application menu and JSON loader are supplied.
+Starter repository for Parts A and B. Implement `RecipeManager` in Core; the Application menu and JSON loader are supplied. This repository imports existing Part A work in stages.
 
 ## What is supplied
 
@@ -33,8 +33,4 @@ dotnet test
 dotnet run --project RecipeManagement.Application -- data/recipes.json
 ```
 
-Menu options 1–6 support the recipe catalogue and shopping list. The cooking-plan and cooking-session operations are still starter stubs.
-
-## AI acknowledgement
-
-This repository imports existing Part A work in stages. OpenAI Codex assisted with the Part A implementation, tests and build verification.
+Menu options 1–11 support the recipe catalogue, shopping list, cooking plan and removal history. Cooking-session operations are still starter stubs.

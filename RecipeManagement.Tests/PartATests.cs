@@ -101,4 +101,107 @@ public sealed class PartATests
         }
         Assert.Equal(new[] { "2 tomatoes", "1 cup water" }, manager.GetShoppingList());
     }
+
+    [Fact]
+    public void PlanPreservesAppendOrderAndRejectsDuplicates()
+    {
+        var manager = CreateManager();
+        Assert.True(manager.AddRecipeToCookingPlan(2));
+        Assert.True(manager.AddRecipeToCookingPlan(1));
+        Assert.False(manager.AddRecipeToCookingPlan(2));
+        Assert.Equal(new[] { 2, 1 }, manager.GetCookingPlan());
+        Assert.Equal(2, manager.CookingPlanCount);
+    }
+
+    [Fact]
+    public void ReturnedPlanCannotModifyInternalPlan()
+    {
+        var manager = CreateManager();
+        manager.AddRecipeToCookingPlan(1);
+        var plan = manager.GetCookingPlan();
+        if (plan is IList<int> editable && !editable.IsReadOnly)
+        {
+            editable.Clear();
+        }
+        Assert.Equal(new[] { 1 }, manager.GetCookingPlan());
+    }
+
+    [Fact]
+    public void PlannedRecipeCannotBeDeletedFromCatalogue()
+    {
+        var manager = CreateManager();
+        manager.AddRecipeToCookingPlan(1);
+        Assert.False(manager.RemoveRecipe(1));
+        Assert.NotNull(manager.FindRecipe(1));
+        Assert.True(manager.RemoveRecipeFromCookingPlan(1));
+        Assert.True(manager.RemoveRecipe(1));
+    }
+
+    [Fact]
+    public void RemoveMiddleRecipeKeepsRemainingPlanOrder()
+    {
+        var manager = CreateManager();
+        manager.AddRecipeToCookingPlan(1);
+        manager.AddRecipeToCookingPlan(2);
+        manager.AddRecipeToCookingPlan(3);
+        Assert.True(manager.RemoveRecipeFromCookingPlan(2));
+        Assert.Equal(new[] { 1, 3 }, manager.GetCookingPlan());
+        Assert.Equal(2, manager.CookingPlanCount);
+        Assert.Equal(2, manager.PeekLastRemovedRecipe());
+    }
+
+    [Fact]
+    public void FailedPlanRemovalDoesNotChangeHistory()
+    {
+        var manager = CreateManager();
+        manager.AddRecipeToCookingPlan(1);
+        manager.RemoveRecipeFromCookingPlan(1);
+        Assert.False(manager.RemoveRecipeFromCookingPlan(1));
+        Assert.False(manager.RemoveRecipeFromCookingPlan(99));
+        Assert.Equal(1, manager.RemovedRecipeCount);
+        Assert.Equal(1, manager.PeekLastRemovedRecipe());
+    }
+
+    [Fact]
+    public void HistoryRestoresInReverseOrderAtEndOfPlan()
+    {
+        var manager = CreateManager();
+        manager.AddRecipeToCookingPlan(1);
+        manager.AddRecipeToCookingPlan(2);
+        manager.AddRecipeToCookingPlan(3);
+        manager.RemoveRecipeFromCookingPlan(1);
+        manager.RemoveRecipeFromCookingPlan(2);
+        Assert.Equal(2, manager.PeekLastRemovedRecipe());
+        Assert.Equal(2, manager.PeekLastRemovedRecipe());
+        Assert.Equal(2, manager.RemovedRecipeCount);
+        Assert.True(manager.RestoreLastRemovedRecipe());
+        Assert.Equal(new[] { 3, 2 }, manager.GetCookingPlan());
+        Assert.Equal(1, manager.RemovedRecipeCount);
+        Assert.True(manager.RestoreLastRemovedRecipe());
+        Assert.Equal(new[] { 3, 2, 1 }, manager.GetCookingPlan());
+        Assert.Equal(0, manager.RemovedRecipeCount);
+        Assert.Null(manager.PeekLastRemovedRecipe());
+        Assert.False(manager.RestoreLastRemovedRecipe());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FailedRestoreStillPopsHistory(bool deleteRecipe)
+    {
+        var manager = CreateManager();
+        manager.AddRecipeToCookingPlan(1);
+        manager.RemoveRecipeFromCookingPlan(1);
+        if (deleteRecipe)
+        {
+            manager.RemoveRecipe(1);
+        }
+        else
+        {
+            manager.AddRecipeToCookingPlan(1);
+        }
+        Assert.False(manager.RestoreLastRemovedRecipe());
+        Assert.Equal(0, manager.RemovedRecipeCount);
+        Assert.Equal(deleteRecipe ? 0 : 1, manager.CookingPlanCount);
+    }
 }
