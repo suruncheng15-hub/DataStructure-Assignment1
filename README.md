@@ -1,6 +1,6 @@
-# Recipe Management System — Student Starter
+# Recipe Management System — Part A
 
-Starter repository for Parts A and B. Implement `RecipeManager` in Core; the Application menu and JSON loader are supplied. This repository imports existing Part A work in stages.
+A terminal application for managing a recipe catalogue, shopping list and cooking plan. It can restore recently removed recipes and guide the user through cooking instructions. This repository imports the existing Part A implementation in stages.
 
 ## What is supplied
 
@@ -11,9 +11,9 @@ Starter repository for Parts A and B. Implement `RecipeManager` in Core; the App
 - `RecipeManagement.Tests/` — example tests
 - `data/recipes.json` — recipe dataset
 
-## What you implement
+## Part A collections
 
-**Part A** — `RecipeManager.cs` using:
+`RecipeManager.cs` uses:
 
 - `Dictionary<int, Recipe>`
 - `List<string>`
@@ -21,11 +21,11 @@ Starter repository for Parts A and B. Implement `RecipeManager` in Core; the App
 - `Stack<int>`
 - `Queue<string>`
 
-**Part B** — LINQ searches, protein report, saved-recipe collection, `Design.md`, and more tests.
+Menu options 15–21 are reserved for Part B.
 
 ## Build and run
 
-Open `StudentPackage/RecipeManagement.sln`:
+Install the .NET 10 SDK and run these commands from the repository root, where `RecipeManagement.sln` is located.
 
 ```bash
 dotnet build
@@ -34,3 +34,7 @@ dotnet run --project RecipeManagement.Application -- data/recipes.json
 ```
 
 Menu options 1–14 support Part A, including starting a cooking session and viewing or completing its steps in order.
+
+## Tests
+
+The xUnit suite contains 29 test cases covering all five collections, invalid and missing recipe IDs, empty states and a workflow that combines shopping, planning and cooking.
