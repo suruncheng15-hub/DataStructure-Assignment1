@@ -33,8 +33,8 @@ dotnet test
 dotnet run --project RecipeManagement.Application -- data/recipes.json
 ```
 
-Until you implement `RecipeManager`, menu options print a **Not implemented** message.
+Menu options 1–6 support the recipe catalogue and shopping list. The cooking-plan and cooking-session operations are still starter stubs.
 
 ## AI acknowledgement
 
-Include the required AI acknowledgement statement in your submission as described in the assignment specification.
+This repository imports existing Part A work in stages. OpenAI Codex assisted with the Part A implementation, tests and build verification.
